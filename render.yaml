@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: autocare-api
+    env: node
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 5000
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CLIENT_URL
+        sync: false
+      - key: GST_RATE
+        value: 18
+      - key: WORKSHOP_SLOT_CAPACITY
+        value: 3
+      - key: WORKSHOP_DAILY_CAPACITY
+        value: 12
