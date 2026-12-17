@@ -28,6 +28,7 @@ import {
   CalendarPlus,
   Plus,
   Headphones,
+  Settings,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
@@ -50,13 +51,13 @@ const STAFF_NAV = [
 ];
 
 const CUSTOMER_NAV = [
-  { label: 'Overview', to: '/customer/dashboard', icon: LayoutDashboard },
-  { label: 'My Vehicles', to: '/customer/vehicles', icon: Car },
+  { label: 'My Vehicles', to: '/customer/dashboard', icon: Car },
+  { label: 'Vehicle Garage', to: '/customer/vehicles', icon: LayoutDashboard },
   { label: 'Book Service', to: '/customer/book-service', icon: CalendarPlus },
   { label: 'Appointments', to: '/customer/appointments', icon: CalendarClock },
-  { label: 'Service Tracking', to: '/customer/services', icon: Wrench },
+  { label: 'Live Tracking', to: '/customer/services', icon: Wrench },
   { label: 'Service History', to: '/customer/history', icon: History },
-  { label: 'My Invoices', to: '/customer/invoices', icon: FileText },
+  { label: 'Invoices', to: '/customer/invoices', icon: FileText },
   { label: 'Maintenance', to: '/customer/maintenance', icon: BellRing },
   { label: 'Profile', to: '/customer/profile', icon: UserCircle },
 ];
@@ -68,7 +69,8 @@ export default function DashboardLayout() {
   const location = useLocation();
   const isStaff = user?.role === 'staff';
 
-  const [collapsed, setCollapsed] = useState(false);
+  // Slim icon rail by default for Staff (matching Reference Image 1 & 3), expanded sidebar for Customer (matching Reference Image 2)
+  const [staffExpanded, setStaffExpanded] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const [notifications, setNotifications] = useState([]);
@@ -160,115 +162,130 @@ export default function DashboardLayout() {
   const profileRoute = isStaff ? '/staff/profile' : '/customer/profile';
   const currentNav = navItems.find((n) => location.pathname.startsWith(n.to));
 
-  const StaffSidebarContent = ({ isMobile = false }) => (
-    <div className="flex h-full flex-col bg-[#5B21B6] dark:bg-[#0F172A] text-indigo-100 border-r border-indigo-900/20 dark:border-slate-800">
-      <div className="flex h-16 items-center justify-between px-4 border-b border-white/10">
-        <Link to="/staff/dashboard" className="flex items-center gap-2.5 overflow-hidden">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#5B21B6] font-extrabold shadow-sm">
-            <Wrench className="h-5 w-5" />
-          </div>
-          {(!collapsed || isMobile) && (
-            <div className="truncate">
-              <p className="text-base font-bold tracking-tight text-white">AutoCare</p>
-              <p className="text-[10px] uppercase tracking-wider text-indigo-200/80">
-                Workshop Suite
-              </p>
-            </div>
-          )}
-        </Link>
-        {isMobile ? (
+  // Staff Rail (Matches Image 1 vibrant violet slim icon rail + Image 3 dark mode)
+  const StaffSidebarContent = ({ isMobile = false }) => {
+    const showLabels = staffExpanded || isMobile;
+    return (
+      <div className="relative flex h-full flex-col bg-gradient-to-b from-[#6D28D9] via-[#5B21B6] to-[#4C1D95] dark:from-[#13192B] dark:via-[#111727] dark:to-[#0D1220] text-indigo-100 border-r border-indigo-900/20 dark:border-[#1E2942]">
+        {/* Edge collapse/expand button */}
+        {!isMobile && (
           <button
             type="button"
-            onClick={() => setMobileOpen(false)}
-            className="rounded-lg p-1 text-indigo-200 hover:bg-white/10 hover:text-white"
+            onClick={() => setStaffExpanded((e) => !e)}
+            className="hidden lg:flex absolute -right-3 top-6 z-20 h-6 w-6 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-md hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            title={staffExpanded ? 'Collapse rail' : 'Expand sidebar labels'}
           >
-            <X className="h-5 w-5" />
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setCollapsed((c) => !c)}
-            className="hidden lg:flex rounded-lg p-1 text-indigo-200 hover:bg-white/10 hover:text-white"
-            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          >
-            {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+            {staffExpanded ? <ChevronLeft className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
           </button>
         )}
-      </div>
 
-      <nav className="flex-1 space-y-1 overflow-y-auto px-2.5 py-4">
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          return (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              onClick={() => isMobile && setMobileOpen(false)}
-              title={collapsed && !isMobile ? item.label : undefined}
-              className={({ isActive }) =>
-                `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all ${
-                  isActive
-                    ? 'bg-white text-[#4C1D95] shadow-md dark:bg-indigo-600 dark:text-white'
-                    : 'text-indigo-100/85 hover:bg-white/12 hover:text-white'
-                }`
-              }
-            >
-              <Icon className="h-4 w-4 shrink-0" />
-              {(!collapsed || isMobile) && <span className="truncate">{item.label}</span>}
-            </NavLink>
-          );
-        })}
-      </nav>
-
-      <div className="border-t border-white/10 p-3">
-        <div className="flex items-center gap-2.5 rounded-xl bg-black/20 px-2.5 py-2">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/20 text-xs font-bold text-white">
-            {user?.name?.charAt(0)?.toUpperCase() || 'S'}
-          </div>
-          {(!collapsed || isMobile) && (
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-semibold text-white">{user?.name}</p>
-              <p className="truncate text-[11px] text-indigo-200/80">
-                {user?.designation || 'Workshop Staff'}
-              </p>
+        {/* Brand + Compact Workshop Badge */}
+        <div className="flex flex-col items-center px-2.5 pt-4 pb-3 border-b border-white/10">
+          <Link
+            to="/staff/dashboard"
+            className={`flex items-center gap-2.5 w-full ${showLabels ? 'px-1.5' : 'justify-center'}`}
+          >
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#5B21B6] shadow-md">
+              <Wrench className="h-5 w-5" />
             </div>
+            {showLabels && (
+              <div className="truncate">
+                <p className="text-base font-extrabold tracking-tight text-white">AutoCare</p>
+                <p className="text-[10px] uppercase tracking-wider text-indigo-200/80">Workshop</p>
+              </div>
+            )}
+          </Link>
+
+          {!showLabels ? (
+            <div className="mt-3 w-full rounded-xl bg-black/25 py-2 text-center">
+              <p className="text-xs font-bold text-white">PRO</p>
+              <p className="text-[9px] text-indigo-200/80">Suite</p>
+            </div>
+          ) : null}
+
+          {isMobile && (
+            <button
+              type="button"
+              onClick={() => setMobileOpen(false)}
+              className="absolute right-3 top-4 rounded-lg p-1 text-indigo-200 hover:bg-white/10 hover:text-white"
+            >
+              <X className="h-5 w-5" />
+            </button>
           )}
         </div>
-      </div>
-    </div>
-  );
 
+        {/* All 12 items compactly sized so Dashboard -> Audit Logs never clips */}
+        <nav className="flex-1 space-y-1 overflow-y-auto px-2.5 py-3">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                onClick={() => isMobile && setMobileOpen(false)}
+                title={!showLabels ? item.label : undefined}
+                className={({ isActive }) =>
+                  `flex items-center rounded-xl transition-all ${
+                    showLabels ? 'gap-3 px-3 py-2 text-xs font-medium' : 'justify-center py-2.5'
+                  } ${
+                    isActive
+                      ? 'bg-white text-[#5B21B6] shadow-md dark:bg-[#6D28D9] dark:text-white'
+                      : 'text-indigo-100/80 hover:bg-white/12 hover:text-white'
+                  }`
+                }
+              >
+                <Icon className="h-[18px] w-[18px] shrink-0" />
+                {showLabels && <span className="truncate">{item.label}</span>}
+              </NavLink>
+            );
+          })}
+        </nav>
+
+        {/* Bottom Settings Link */}
+        <div className="border-t border-white/10 p-2.5">
+          <NavLink
+            to="/staff/profile"
+            title={!showLabels ? 'Profile & Settings' : undefined}
+            className={({ isActive }) =>
+              `flex items-center rounded-xl transition-all ${
+                showLabels ? 'gap-3 px-3 py-2 text-xs font-medium' : 'justify-center py-2.5'
+              } ${
+                isActive
+                  ? 'bg-white text-[#5B21B6]'
+                  : 'text-indigo-100/80 hover:bg-white/12 hover:text-white'
+              }`
+            }
+          >
+            <Settings className="h-[18px] w-[18px] shrink-0" />
+            {showLabels && <span className="truncate">Settings</span>}
+          </NavLink>
+        </div>
+      </div>
+    );
+  };
+
+  // Customer Sidebar (Matches Image 2 clean white + warm orange active pill)
   const CustomerSidebarContent = ({ isMobile = false }) => (
-    <div className="flex h-full flex-col bg-white border-r border-slate-200 text-slate-700 dark:bg-slate-900 dark:border-slate-800 dark:text-slate-300">
-      <div className="flex h-16 items-center justify-between px-4 border-b border-slate-100 dark:border-slate-800">
-        <Link to="/customer/dashboard" className="flex items-center gap-2.5 overflow-hidden">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
-            <Wrench className="h-5 w-5" />
+    <div className="flex h-full flex-col bg-white border-r border-slate-200/80 text-slate-700 dark:bg-[#13192B] dark:border-[#1E2942] dark:text-slate-300">
+      <div className="flex h-16 items-center justify-between px-5 border-b border-slate-100 dark:border-[#1E2942]">
+        <Link to="/customer/dashboard" className="flex items-center gap-2.5">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#EA580C] text-white shadow-sm">
+            <Wrench className="h-4 w-4" />
           </div>
-          {(!collapsed || isMobile) && (
-            <div className="truncate">
-              <p className="text-base font-bold tracking-tight text-slate-900 dark:text-white">
-                AutoCare
-              </p>
-              <p className="text-[10px] uppercase tracking-wider text-slate-400">Owner Portal</p>
-            </div>
-          )}
+          <div>
+            <p className="text-base font-extrabold tracking-tight text-slate-900 dark:text-white">
+              AutoCare
+            </p>
+            <p className="text-[10px] text-slate-400">Owner Portal</p>
+          </div>
         </Link>
-        {isMobile ? (
+        {isMobile && (
           <button
             type="button"
             onClick={() => setMobileOpen(false)}
             className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"
           >
             <X className="h-5 w-5" />
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setCollapsed((c) => !c)}
-            className="hidden lg:flex rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
-          >
-            {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
           </button>
         )}
       </div>
@@ -281,39 +298,32 @@ export default function DashboardLayout() {
               key={item.to}
               to={item.to}
               onClick={() => isMobile && setMobileOpen(false)}
-              title={collapsed && !isMobile ? item.label : undefined}
               className={({ isActive }) =>
-                `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
+                `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
                   isActive
-                    ? 'bg-indigo-50 text-indigo-700 font-semibold dark:bg-indigo-950/60 dark:text-indigo-300'
+                    ? 'bg-orange-50 text-[#EA580C] font-semibold dark:bg-orange-950/40 dark:text-orange-300'
                     : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white'
                 }`
               }
             >
               <Icon className="h-4 w-4 shrink-0" />
-              {(!collapsed || isMobile) && <span className="truncate">{item.label}</span>}
+              <span className="truncate">{item.label}</span>
             </NavLink>
           );
         })}
       </nav>
 
-      {(!collapsed || isMobile) && (
-        <div className="p-4 border-t border-slate-100 dark:border-slate-800">
-          <div className="rounded-xl bg-slate-50 p-3 text-xs dark:bg-slate-800/60">
-            <div className="flex items-center gap-2 font-semibold text-slate-900 dark:text-white">
-              <Headphones className="h-4 w-4 text-indigo-600" />
-              Need help?
-            </div>
-            <p className="mt-1 text-slate-500 dark:text-slate-400">
-              AutoCare Pune Helpdesk
-              <br />
-              <span className="font-semibold text-indigo-600 dark:text-indigo-400">
-                +91 20 2748 9012
-              </span>
+      <div className="p-4 border-t border-slate-100 dark:border-[#1E2942]">
+        <div className="flex items-start gap-2.5 rounded-xl bg-slate-50 p-3 text-xs dark:bg-slate-800/60">
+          <Headphones className="mt-0.5 h-4 w-4 shrink-0 text-[#EA580C]" />
+          <div>
+            <p className="font-semibold text-slate-900 dark:text-white">Need help?</p>
+            <p className="mt-0.5 text-slate-500 dark:text-slate-400">
+              Call us at <span className="font-semibold text-[#EA580C]">+91 20 2748 9012</span>
             </p>
           </div>
         </div>
-      )}
+      </div>
     </div>
   );
 
@@ -326,11 +336,11 @@ export default function DashboardLayout() {
       searchResults.spareParts?.length);
 
   return (
-    <div className="flex h-screen overflow-hidden bg-[#F4F6FB] dark:bg-[#090D16]">
+    <div className="flex h-screen overflow-hidden bg-[#F6F7FB] dark:bg-[#0B0F19]">
       {/* Desktop Sidebar */}
       <aside
         className={`no-print hidden lg:block shrink-0 transition-all duration-200 ${
-          collapsed ? 'w-[76px]' : 'w-60'
+          isStaff ? (staffExpanded ? 'w-56' : 'w-[76px]') : 'w-60'
         }`}
       >
         {isStaff ? <StaffSidebarContent /> : <CustomerSidebarContent />}
@@ -348,8 +358,8 @@ export default function DashboardLayout() {
 
       {/* Main Content Shell */}
       <div className="flex flex-1 flex-col min-w-0 overflow-hidden">
-        <header className="no-print flex h-16 shrink-0 items-center justify-between gap-4 border-b border-slate-200/80 bg-white px-4 sm:px-6 dark:border-slate-800 dark:bg-[#0F172A]">
-          <div className="flex items-center gap-3 min-w-0">
+        <header className="no-print flex h-16 shrink-0 items-center justify-between gap-4 border-b border-slate-200/70 bg-white px-4 sm:px-6 dark:border-[#1E2942] dark:bg-[#13192B]">
+          <div className="flex items-center gap-4 min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
@@ -359,32 +369,38 @@ export default function DashboardLayout() {
               <Menu className="h-5 w-5" />
             </button>
 
-            <div className="hidden xl:block min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="text-base font-bold text-slate-900 dark:text-white">
-                  {currentNav?.label || 'AutoCare'}
-                </span>
-                {isStaff && (
-                  <span className="text-xs text-slate-400 truncate">
-                    &bull; AutoCare Service Centre, MIDC Pune
-                  </span>
-                )}
-              </div>
+            {/* Title + Workshop Subtitle (Image 1 Header Style) */}
+            <div className="hidden md:flex items-center gap-4 min-w-0">
+              <h1 className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white whitespace-nowrap">
+                {currentNav?.label || 'AutoCare'}
+              </h1>
+              {isStaff && (
+                <div className="hidden xl:block border-l border-slate-200 pl-4 dark:border-slate-700">
+                  <p className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                    AutoCare Service Centre
+                  </p>
+                  <p className="text-[11px] text-slate-400 truncate">
+                    Plot 42, MIDC Automotive Hub, Pune - 411018
+                  </p>
+                </div>
+              )}
             </div>
+          </div>
 
-            {/* Global Search */}
-            <div ref={searchRef} className="relative w-56 sm:w-72 md:w-80">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            {/* Compact Search */}
+            <div ref={searchRef} className="relative w-44 sm:w-64">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onFocus={() => searchResults && setSearchOpen(true)}
-                placeholder="Search reg no, job card, part..."
-                className="w-full rounded-full border border-slate-200 bg-slate-50 py-1.5 pl-9 pr-3 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100"
+                placeholder="Search reg no, job card..."
+                className="w-full rounded-full border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none dark:border-[#273352] dark:bg-[#0B0F19] dark:text-slate-100"
               />
               {searchOpen && searchQuery.trim().length >= 2 && (
-                <div className="absolute left-0 right-0 top-full z-40 mt-2 max-h-96 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+                <div className="absolute right-0 top-full z-40 mt-2 w-80 max-h-96 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-xl dark:border-[#273352] dark:bg-[#13192B]">
                   {!hasSearchHits ? (
                     <p className="px-3 py-4 text-center text-xs text-slate-500">
                       No matching records for &ldquo;{searchQuery}&rdquo;
@@ -482,31 +498,22 @@ export default function DashboardLayout() {
                 </div>
               )}
             </div>
-          </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
-            {isStaff ? (
+            {isStaff && (
               <Link
                 to="/staff/job-cards"
-                className="hidden md:inline-flex items-center gap-1.5 rounded-full bg-[#6D28D9] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#5B21B6] transition"
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-[#6D28D9] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#5B21B6] transition whitespace-nowrap"
               >
                 <Plus className="h-3.5 w-3.5" /> New Job Card
-              </Link>
-            ) : (
-              <Link
-                to="/customer/book-service"
-                className="hidden md:inline-flex items-center gap-1.5 rounded-full bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700 transition"
-              >
-                <Plus className="h-3.5 w-3.5" /> Book Service
               </Link>
             )}
 
             <button
               type="button"
               onClick={toggleTheme}
-              className="rounded-full p-2 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+              className="rounded-full p-2 text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
               aria-label="Toggle theme"
-              title="Toggle light/dark theme"
+              title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
             >
               {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
@@ -521,14 +528,14 @@ export default function DashboardLayout() {
               >
                 <Bell className="h-4 w-4" />
                 {unreadCount > 0 && (
-                  <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-bold text-white">
+                  <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#EA580C] px-1 text-[10px] font-bold text-white">
                     {unreadCount > 9 ? '9+' : unreadCount}
                   </span>
                 )}
               </button>
               {notifOpen && (
-                <div className="absolute right-0 top-full z-40 mt-2 w-80 sm:w-96 rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900">
-                  <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-slate-800">
+                <div className="absolute right-0 top-full z-40 mt-2 w-80 sm:w-96 rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-[#273352] dark:bg-[#13192B]">
+                  <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-[#1E2942]">
                     <span className="text-sm font-semibold text-slate-900 dark:text-white">
                       Notifications ({unreadCount} unread)
                     </span>
@@ -584,20 +591,26 @@ export default function DashboardLayout() {
               <button
                 type="button"
                 onClick={() => setProfileOpen((o) => !o)}
-                className="flex items-center gap-2 rounded-full border border-slate-200 bg-white pl-1.5 pr-3 py-1 text-left hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700"
+                className="flex items-center gap-2 rounded-full pl-1 pr-2 py-1 text-left hover:bg-slate-100 dark:hover:bg-slate-800"
               >
-                <div className="flex h-7 w-7 items-center justify-center rounded-full bg-indigo-600 text-xs font-bold text-white">
+                <div
+                  className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold text-white ${
+                    isStaff ? 'bg-[#6D28D9]' : 'bg-[#EA580C]'
+                  }`}
+                >
                   {user?.name?.charAt(0)?.toUpperCase() || 'U'}
                 </div>
                 <div className="hidden md:block leading-tight">
-                  <p className="max-w-[110px] truncate text-xs font-semibold text-slate-900 dark:text-white">
+                  <p className="max-w-[120px] truncate text-xs font-bold text-slate-900 dark:text-white">
                     {user?.name}
                   </p>
-                  <p className="text-[10px] capitalize text-slate-400">{user?.role}</p>
+                  <p className="text-[10px] capitalize text-slate-400">
+                    {user?.designation || user?.role}
+                  </p>
                 </div>
               </button>
               {profileOpen && (
-                <div className="absolute right-0 top-full z-40 mt-2 w-56 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+                <div className="absolute right-0 top-full z-40 mt-2 w-56 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-[#273352] dark:bg-[#13192B]">
                   <div className="border-b border-slate-100 px-3 py-2 dark:border-slate-800">
                     <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">
                       {user?.name}

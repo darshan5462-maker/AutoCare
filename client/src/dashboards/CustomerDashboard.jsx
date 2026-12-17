@@ -261,7 +261,7 @@ export default function CustomerDashboard() {
           <div className="mb-5 flex items-center justify-between">
             <h3 className="text-lg font-bold text-slate-900 dark:text-white">Service History</h3>
             <span className="text-xs text-slate-400">
-              {counts.completedServices || 0} completed service(s)
+              {serviceRecords.length} total service(s)
             </span>
           </div>
 
