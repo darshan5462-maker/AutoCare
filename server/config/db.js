@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const dns = require('dns');
 const config = require('./env');
 
 let supportsTransactions = false;
@@ -26,9 +27,21 @@ async function connectDB(uri = config.mongoUri) {
   }
 
   mongoose.set('strictQuery', true);
-  const conn = await mongoose.connect(uri, {
-    serverSelectionTimeoutMS: 10000,
-  });
+  let conn;
+  try {
+    conn = await mongoose.connect(uri, {
+      serverSelectionTimeoutMS: 10000,
+    });
+  } catch (err) {
+    if (uri.startsWith('mongodb+srv://') && (err.code === 'ECONNREFUSED' || err.syscall === 'querySrv')) {
+      dns.setServers(['8.8.8.8', '1.1.1.1']);
+      conn = await mongoose.connect(uri, {
+        serverSelectionTimeoutMS: 10000,
+      });
+    } else {
+      throw err;
+    }
+  }
 
   await detectTransactionSupport();
   if (config.nodeEnv !== 'test') {

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { NavLink, Outlet, useNavigate, Link } from 'react-router-dom';
+import { NavLink, Outlet, useNavigate, Link, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
   Users,
@@ -26,6 +26,8 @@ import {
   Wrench,
   History,
   CalendarPlus,
+  Plus,
+  Headphones,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
@@ -34,16 +36,16 @@ import { formatDateTime } from '../utils/format';
 
 const STAFF_NAV = [
   { label: 'Dashboard', to: '/staff/dashboard', icon: LayoutDashboard },
-  { label: 'Customers', to: '/staff/customers', icon: Users },
-  { label: 'Vehicles', to: '/staff/vehicles', icon: Car },
-  { label: 'Appointments', to: '/staff/appointments', icon: CalendarClock },
   { label: 'Job Cards', to: '/staff/job-cards', icon: ClipboardList },
+  { label: 'Appointments', to: '/staff/appointments', icon: CalendarClock },
+  { label: 'Vehicles', to: '/staff/vehicles', icon: Car },
+  { label: 'Customers', to: '/staff/customers', icon: Users },
   { label: 'Spare Parts', to: '/staff/inventory', icon: Package },
   { label: 'Invoices', to: '/staff/invoices', icon: FileText },
   { label: 'Payments', to: '/staff/payments', icon: CreditCard },
   { label: 'Maintenance', to: '/staff/maintenance', icon: BellRing },
-  { label: 'Reports & Analytics', to: '/staff/reports', icon: BarChart3 },
-  { label: 'NoSQL DBMS Demo', to: '/staff/nosql-demo', icon: Database },
+  { label: 'Reports', to: '/staff/reports', icon: BarChart3 },
+  { label: 'NoSQL Demo', to: '/staff/nosql-demo', icon: Database },
   { label: 'Audit Logs', to: '/staff/audit-logs', icon: ShieldCheck },
 ];
 
@@ -55,24 +57,25 @@ const CUSTOMER_NAV = [
   { label: 'Service Tracking', to: '/customer/services', icon: Wrench },
   { label: 'Service History', to: '/customer/history', icon: History },
   { label: 'My Invoices', to: '/customer/invoices', icon: FileText },
-  { label: 'Maintenance Alerts', to: '/customer/maintenance', icon: BellRing },
+  { label: 'Maintenance', to: '/customer/maintenance', icon: BellRing },
+  { label: 'Profile', to: '/customer/profile', icon: UserCircle },
 ];
 
 export default function DashboardLayout() {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
+  const location = useLocation();
+  const isStaff = user?.role === 'staff';
 
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  // Notifications
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
 
-  // Global search
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState(null);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -81,7 +84,7 @@ export default function DashboardLayout() {
   const profileRef = useRef(null);
   const searchRef = useRef(null);
 
-  const navItems = user?.role === 'staff' ? STAFF_NAV : CUSTOMER_NAV;
+  const navItems = isStaff ? STAFF_NAV : CUSTOMER_NAV;
 
   const fetchNotifications = async () => {
     try {
@@ -89,7 +92,7 @@ export default function DashboardLayout() {
       setNotifications(data.data || []);
       setUnreadCount(data.unreadCount || 0);
     } catch {
-      // Ignore transient fetch errors
+      // Ignore transient errors
     }
   };
 
@@ -154,23 +157,21 @@ export default function DashboardLayout() {
     navigate('/login');
   };
 
-  const profileRoute = user?.role === 'staff' ? '/staff/profile' : '/customer/profile';
+  const profileRoute = isStaff ? '/staff/profile' : '/customer/profile';
+  const currentNav = navItems.find((n) => location.pathname.startsWith(n.to));
 
-  const SidebarContent = ({ isMobile = false }) => (
-    <div className="flex h-full flex-col bg-[#101828] text-slate-300">
-      <div className="flex h-16 items-center justify-between border-b border-slate-800 px-4">
-        <Link
-          to={user?.role === 'staff' ? '/staff/dashboard' : '/customer/dashboard'}
-          className="flex items-center gap-2.5 overflow-hidden"
-        >
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white font-bold shadow-sm">
+  const StaffSidebarContent = ({ isMobile = false }) => (
+    <div className="flex h-full flex-col bg-[#5B21B6] dark:bg-[#0F172A] text-indigo-100 border-r border-indigo-900/20 dark:border-slate-800">
+      <div className="flex h-16 items-center justify-between px-4 border-b border-white/10">
+        <Link to="/staff/dashboard" className="flex items-center gap-2.5 overflow-hidden">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#5B21B6] font-extrabold shadow-sm">
             <Wrench className="h-5 w-5" />
           </div>
           {(!collapsed || isMobile) && (
             <div className="truncate">
               <p className="text-base font-bold tracking-tight text-white">AutoCare</p>
-              <p className="text-[10px] uppercase tracking-wider text-slate-400">
-                {user?.role === 'staff' ? 'Workshop Suite' : 'Owner Portal'}
+              <p className="text-[10px] uppercase tracking-wider text-indigo-200/80">
+                Workshop Suite
               </p>
             </div>
           )}
@@ -179,7 +180,7 @@ export default function DashboardLayout() {
           <button
             type="button"
             onClick={() => setMobileOpen(false)}
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+            className="rounded-lg p-1 text-indigo-200 hover:bg-white/10 hover:text-white"
           >
             <X className="h-5 w-5" />
           </button>
@@ -187,7 +188,7 @@ export default function DashboardLayout() {
           <button
             type="button"
             onClick={() => setCollapsed((c) => !c)}
-            className="hidden lg:flex rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+            className="hidden lg:flex rounded-lg p-1 text-indigo-200 hover:bg-white/10 hover:text-white"
             title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
             {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
@@ -205,10 +206,10 @@ export default function DashboardLayout() {
               onClick={() => isMobile && setMobileOpen(false)}
               title={collapsed && !isMobile ? item.label : undefined}
               className={({ isActive }) =>
-                `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+                `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all ${
                   isActive
-                    ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'
+                    ? 'bg-white text-[#4C1D95] shadow-md dark:bg-indigo-600 dark:text-white'
+                    : 'text-indigo-100/85 hover:bg-white/12 hover:text-white'
                 }`
               }
             >
@@ -219,21 +220,100 @@ export default function DashboardLayout() {
         })}
       </nav>
 
-      <div className="border-t border-slate-800 p-3">
-        <div className="flex items-center gap-2.5 rounded-lg bg-slate-900/80 px-2.5 py-2">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-500/20 text-xs font-bold text-indigo-300">
-            {user?.name?.charAt(0)?.toUpperCase() || 'U'}
+      <div className="border-t border-white/10 p-3">
+        <div className="flex items-center gap-2.5 rounded-xl bg-black/20 px-2.5 py-2">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/20 text-xs font-bold text-white">
+            {user?.name?.charAt(0)?.toUpperCase() || 'S'}
           </div>
           {(!collapsed || isMobile) && (
             <div className="min-w-0 flex-1">
               <p className="truncate text-xs font-semibold text-white">{user?.name}</p>
-              <p className="truncate text-[11px] text-slate-400 capitalize">
-                {user?.designation || user?.role}
+              <p className="truncate text-[11px] text-indigo-200/80">
+                {user?.designation || 'Workshop Staff'}
               </p>
             </div>
           )}
         </div>
       </div>
+    </div>
+  );
+
+  const CustomerSidebarContent = ({ isMobile = false }) => (
+    <div className="flex h-full flex-col bg-white border-r border-slate-200 text-slate-700 dark:bg-slate-900 dark:border-slate-800 dark:text-slate-300">
+      <div className="flex h-16 items-center justify-between px-4 border-b border-slate-100 dark:border-slate-800">
+        <Link to="/customer/dashboard" className="flex items-center gap-2.5 overflow-hidden">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
+            <Wrench className="h-5 w-5" />
+          </div>
+          {(!collapsed || isMobile) && (
+            <div className="truncate">
+              <p className="text-base font-bold tracking-tight text-slate-900 dark:text-white">
+                AutoCare
+              </p>
+              <p className="text-[10px] uppercase tracking-wider text-slate-400">Owner Portal</p>
+            </div>
+          )}
+        </Link>
+        {isMobile ? (
+          <button
+            type="button"
+            onClick={() => setMobileOpen(false)}
+            className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setCollapsed((c) => !c)}
+            className="hidden lg:flex rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+          >
+            {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+          </button>
+        )}
+      </div>
+
+      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          return (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              onClick={() => isMobile && setMobileOpen(false)}
+              title={collapsed && !isMobile ? item.label : undefined}
+              className={({ isActive }) =>
+                `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
+                  isActive
+                    ? 'bg-indigo-50 text-indigo-700 font-semibold dark:bg-indigo-950/60 dark:text-indigo-300'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white'
+                }`
+              }
+            >
+              <Icon className="h-4 w-4 shrink-0" />
+              {(!collapsed || isMobile) && <span className="truncate">{item.label}</span>}
+            </NavLink>
+          );
+        })}
+      </nav>
+
+      {(!collapsed || isMobile) && (
+        <div className="p-4 border-t border-slate-100 dark:border-slate-800">
+          <div className="rounded-xl bg-slate-50 p-3 text-xs dark:bg-slate-800/60">
+            <div className="flex items-center gap-2 font-semibold text-slate-900 dark:text-white">
+              <Headphones className="h-4 w-4 text-indigo-600" />
+              Need help?
+            </div>
+            <p className="mt-1 text-slate-500 dark:text-slate-400">
+              AutoCare Pune Helpdesk
+              <br />
+              <span className="font-semibold text-indigo-600 dark:text-indigo-400">
+                +91 20 2748 9012
+              </span>
+            </p>
+          </div>
+        </div>
+      )}
     </div>
   );
 
@@ -246,34 +326,30 @@ export default function DashboardLayout() {
       searchResults.spareParts?.length);
 
   return (
-    <div className="flex h-screen overflow-hidden bg-slate-50 dark:bg-slate-950">
+    <div className="flex h-screen overflow-hidden bg-[#F4F6FB] dark:bg-[#090D16]">
       {/* Desktop Sidebar */}
       <aside
         className={`no-print hidden lg:block shrink-0 transition-all duration-200 ${
-          collapsed ? 'w-[72px]' : 'w-64'
+          collapsed ? 'w-[76px]' : 'w-60'
         }`}
       >
-        <SidebarContent />
+        {isStaff ? <StaffSidebarContent /> : <CustomerSidebarContent />}
       </aside>
 
       {/* Mobile Drawer */}
       {mobileOpen && (
         <div className="no-print fixed inset-0 z-50 flex lg:hidden">
-          <div
-            className="fixed inset-0 bg-slate-950/60"
-            onClick={() => setMobileOpen(false)}
-          />
+          <div className="fixed inset-0 bg-slate-950/60" onClick={() => setMobileOpen(false)} />
           <div className="relative z-10 w-64 max-w-[80vw]">
-            <SidebarContent isMobile />
+            {isStaff ? <StaffSidebarContent isMobile /> : <CustomerSidebarContent isMobile />}
           </div>
         </div>
       )}
 
       {/* Main Content Shell */}
       <div className="flex flex-1 flex-col min-w-0 overflow-hidden">
-        {/* Top Bar */}
-        <header className="no-print flex h-16 shrink-0 items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 sm:px-6 dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex flex-1 items-center gap-3">
+        <header className="no-print flex h-16 shrink-0 items-center justify-between gap-4 border-b border-slate-200/80 bg-white px-4 sm:px-6 dark:border-slate-800 dark:bg-[#0F172A]">
+          <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
@@ -283,19 +359,32 @@ export default function DashboardLayout() {
               <Menu className="h-5 w-5" />
             </button>
 
+            <div className="hidden xl:block min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="text-base font-bold text-slate-900 dark:text-white">
+                  {currentNav?.label || 'AutoCare'}
+                </span>
+                {isStaff && (
+                  <span className="text-xs text-slate-400 truncate">
+                    &bull; AutoCare Service Centre, MIDC Pune
+                  </span>
+                )}
+              </div>
+            </div>
+
             {/* Global Search */}
-            <div ref={searchRef} className="relative w-full max-w-md">
+            <div ref={searchRef} className="relative w-56 sm:w-72 md:w-80">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onFocus={() => searchResults && setSearchOpen(true)}
-                placeholder="Search vehicles, job cards, invoices, customers..."
-                className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
+                placeholder="Search reg no, job card, part..."
+                className="w-full rounded-full border border-slate-200 bg-slate-50 py-1.5 pl-9 pr-3 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100"
               />
               {searchOpen && searchQuery.trim().length >= 2 && (
-                <div className="absolute left-0 right-0 top-full z-40 mt-1.5 max-h-96 overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+                <div className="absolute left-0 right-0 top-full z-40 mt-2 max-h-96 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-xl dark:border-slate-700 dark:bg-slate-900">
                   {!hasSearchHits ? (
                     <p className="px-3 py-4 text-center text-xs text-slate-500">
                       No matching records for &ldquo;{searchQuery}&rdquo;
@@ -312,7 +401,7 @@ export default function DashboardLayout() {
                               onClick={() => {
                                 setSearchOpen(false);
                                 setSearchQuery('');
-                                navigate(user?.role === 'staff' ? '/staff/vehicles' : '/customer/vehicles');
+                                navigate(isStaff ? '/staff/vehicles' : '/customer/vehicles');
                               }}
                               className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left hover:bg-slate-100 dark:hover:bg-slate-800"
                             >
@@ -334,11 +423,7 @@ export default function DashboardLayout() {
                               onClick={() => {
                                 setSearchOpen(false);
                                 setSearchQuery('');
-                                navigate(
-                                  user?.role === 'staff'
-                                    ? `/staff/job-cards/${sr._id}`
-                                    : '/customer/services'
-                                );
+                                navigate(isStaff ? `/staff/job-cards/${sr._id}` : '/customer/services');
                               }}
                               className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left hover:bg-slate-100 dark:hover:bg-slate-800"
                             >
@@ -400,20 +485,30 @@ export default function DashboardLayout() {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            {/* Role Badge */}
-            <span className="hidden sm:inline-flex items-center rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-semibold capitalize text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-300">
-              {user?.role} Portal
-            </span>
+            {isStaff ? (
+              <Link
+                to="/staff/job-cards"
+                className="hidden md:inline-flex items-center gap-1.5 rounded-full bg-[#6D28D9] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#5B21B6] transition"
+              >
+                <Plus className="h-3.5 w-3.5" /> New Job Card
+              </Link>
+            ) : (
+              <Link
+                to="/customer/book-service"
+                className="hidden md:inline-flex items-center gap-1.5 rounded-full bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700 transition"
+              >
+                <Plus className="h-3.5 w-3.5" /> Book Service
+              </Link>
+            )}
 
-            {/* Theme Toggle */}
             <button
               type="button"
               onClick={toggleTheme}
-              className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+              className="rounded-full p-2 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
               aria-label="Toggle theme"
               title="Toggle light/dark theme"
             >
-              {theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
 
             {/* Notifications */}
@@ -421,18 +516,18 @@ export default function DashboardLayout() {
               <button
                 type="button"
                 onClick={() => setNotifOpen((o) => !o)}
-                className="relative rounded-lg p-2 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                className="relative rounded-full p-2 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
                 aria-label="Notifications"
               >
-                <Bell className="h-5 w-5" />
+                <Bell className="h-4 w-4" />
                 {unreadCount > 0 && (
-                  <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white">
+                  <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-bold text-white">
                     {unreadCount > 9 ? '9+' : unreadCount}
                   </span>
                 )}
               </button>
               {notifOpen && (
-                <div className="absolute right-0 top-full z-40 mt-2 w-80 sm:w-96 rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900">
+                <div className="absolute right-0 top-full z-40 mt-2 w-80 sm:w-96 rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900">
                   <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-slate-800">
                     <span className="text-sm font-semibold text-slate-900 dark:text-white">
                       Notifications ({unreadCount} unread)
@@ -489,17 +584,20 @@ export default function DashboardLayout() {
               <button
                 type="button"
                 onClick={() => setProfileOpen((o) => !o)}
-                className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700"
+                className="flex items-center gap-2 rounded-full border border-slate-200 bg-white pl-1.5 pr-3 py-1 text-left hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700"
               >
                 <div className="flex h-7 w-7 items-center justify-center rounded-full bg-indigo-600 text-xs font-bold text-white">
                   {user?.name?.charAt(0)?.toUpperCase() || 'U'}
                 </div>
-                <span className="hidden md:inline max-w-[120px] truncate font-medium text-slate-700 dark:text-slate-200">
-                  {user?.name}
-                </span>
+                <div className="hidden md:block leading-tight">
+                  <p className="max-w-[110px] truncate text-xs font-semibold text-slate-900 dark:text-white">
+                    {user?.name}
+                  </p>
+                  <p className="text-[10px] capitalize text-slate-400">{user?.role}</p>
+                </div>
               </button>
               {profileOpen && (
-                <div className="absolute right-0 top-full z-40 mt-2 w-56 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+                <div className="absolute right-0 top-full z-40 mt-2 w-56 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900">
                   <div className="border-b border-slate-100 px-3 py-2 dark:border-slate-800">
                     <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">
                       {user?.name}
@@ -512,14 +610,14 @@ export default function DashboardLayout() {
                       setProfileOpen(false);
                       navigate(profileRoute);
                     }}
-                    className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                    className="mt-1 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
                   >
                     <UserCircle className="h-4 w-4" /> Profile &amp; Security
                   </button>
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/30"
+                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/30"
                   >
                     <LogOut className="h-4 w-4" /> Sign Out
                   </button>
@@ -529,9 +627,8 @@ export default function DashboardLayout() {
           </div>
         </header>
 
-        {/* Scrollable Page Content */}
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-7">
-          <div className="mx-auto max-w-7xl">
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6">
+          <div className="mx-auto max-w-[1440px]">
             <Outlet />
           </div>
         </main>
