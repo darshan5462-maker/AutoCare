@@ -30,24 +30,43 @@ app.use(
   })
 );
 
-// CORS Configuration
-const allowedOrigins = config.clientUrl
+// CORS Configuration (normalize trailing slashes and allow configured + Vercel origins)
+const normalizeOrigin = (url = '') => url.trim().replace(/\/+$/, '');
+const defaultAllowedOrigins = [
+  'https://autocare-client-platform.vercel.app',
+  'http://localhost:5173',
+  'http://localhost:5174',
+];
+const envOrigins = config.clientUrl
   .split(',')
-  .map((o) => o.trim())
+  .map(normalizeOrigin)
   .filter(Boolean);
+const allowedOrigins = Array.from(new Set([...defaultAllowedOrigins, ...envOrigins]));
 
-app.use(
-  cors({
-    origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin) || config.nodeEnv !== 'production') {
-        callback(null, true);
-      } else {
-        callback(new Error('Not allowed by CORS'));
-      }
-    },
-    credentials: true,
-  })
-);
+const corsOptions = {
+  origin: (origin, callback) => {
+    if (!origin) {
+      return callback(null, true);
+    }
+    const cleanOrigin = normalizeOrigin(origin);
+    const isAllowed =
+      allowedOrigins.includes(cleanOrigin) ||
+      cleanOrigin.endsWith('.vercel.app') ||
+      config.nodeEnv !== 'production';
+
+    if (isAllowed) {
+      return callback(null, true);
+    }
+    // Reject cleanly without throwing an unhandled 500 on OPTIONS preflight
+    return callback(null, false);
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+};
+
+app.use(cors(corsOptions));
+app.options('*', cors(corsOptions));
 
 // Rate limiting (disabled in test environment to avoid interfering with test suites)
 if (config.nodeEnv !== 'test') {
